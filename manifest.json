@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "Compass Token Grabber",
+  "version": "1.0.0",
+  "description": "Menangkap token JobStreet & Glints untuk sinkronisasi ke Compass.",
+  "permissions": ["storage", "webRequest", "clipboardWrite", "tabs"],
+  "host_permissions": [
+    "https://login.seek.com/*",
+    "https://*.jobstreet.com/*",
+    "https://*.glints.com/*",
+    "https://cloxt.tech/*"
+  ],
+  "background": {
+    "service_worker": "bg/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://login.seek.com/*", "https://*.jobstreet.com/*", "https://glints.com/*"],
+      "js": ["content-scripts/interceptor.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://login.seek.com/*", "https://*.jobstreet.com/*", "https://glints.com/*"],
+      "js": ["content-scripts/bridge.js"],
+      "world": "ISOLATED",
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "Compass Token Grabber",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "32": "icons/key_icon_32.png",
+      "48": "icons/key_icon_48.png",
+      "128": "icons/key_icon_128.png"
+    }
+  },
+  "icons": {
+    "32": "icons/key_icon_32.png",
+    "48": "icons/key_icon_48.png",
+    "128": "icons/key_icon_128.png"
+  }
+}
