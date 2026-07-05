@@ -7,13 +7,11 @@ window.addEventListener("message", (event) => {
 
     const {provider, payload} = event.data;
 
-    var token = JSON.stringify(payload);
-
-    if (token) {
+    if (payload) {
         chrome.runtime.sendMessage({
             type: "TOKEN_FROM_PAGE",
             provider,
-            token: token,
+            token: payload,
         });
     }
 });

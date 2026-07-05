@@ -151,7 +151,7 @@ function formatTime(ts) {
 
 async function copyProviderToken(providerKey) {
   const provider = ExtensionConfig.PROVIDERS[providerKey];
-  const value = currentTokens[provider.storageKey];
+  const value = JSON.stringify(currentTokens[provider.storageKey]);
   if (!value) return;
 
   try {

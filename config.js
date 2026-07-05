@@ -18,19 +18,44 @@ const ExtensionConfig = {
   COPY_FEEDBACK_TIMEOUT: 1600, // ms - timeout feedback tombol copy
 
   // Target providers yang mau di-capture tokennya
+  // PROVIDERS: {
+  //   jobstreet: {
+  //     label: "JobStreet",
+  //     storageKey: "jobstreet_token",
+  //     urlPatterns: "https://login.seek.com/oauth/token*",
+  //     captureMethod: "body",
+  //   },
+  //   glints: {
+  //     label: "Glints",
+  //     urlPatterns: ["https://glints.com/api/oauth2/token*"],
+  //     storageKey: "glints_token",
+  //     captureMethod: "body",
+  //   },
+  // },
   PROVIDERS: {
     jobstreet: {
       label: "JobStreet",
-      urlPatterns: ["https://login.seek.com/oauth/token*"],
       storageKey: "jobstreet_token",
       captureMethod: "body",
+      urlPatterns: [
+          "https://login.seek.com/oauth/token*"
+      ],
+      tokenUrls: [
+        "login.seek.com/oauth/token",
+        "id.jobstreet.com/oauth/token",
+      ],
     },
     glints: {
       label: "Glints",
-      urlPatterns: ["https://glints.com/api/oauth2/token*"],
       storageKey: "glints_token",
       captureMethod: "body",
-    },
+      urlPatterns: [
+          "https://glints.com/api/oauth2/token*"
+      ],
+      tokenUrls: [
+        "glints.com/api/oauth2/token",
+      ]
+    }
   },
 
   // Compass API sync settings

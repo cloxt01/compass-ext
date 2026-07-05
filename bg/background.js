@@ -17,9 +17,13 @@ let tabActivationListener = null;
 let pageReloadTimeout = null;
 let lastStoredTabId = null;
 
-const ALL_PROVIDER_URLS = Object.values(ExtensionConfig.PROVIDERS).flatMap(
-    (p) => p.urlPatterns
-);
+const HEADER_PROVIDERS = Object.entries(ExtensionConfig.PROVIDERS)
+    .filter(([, p]) => p.captureMethod === "header");
+
+const BODY_PROVIDERS = Object.entries(ExtensionConfig.PROVIDERS)
+    .filter(([, p]) => p.captureMethod === "body");
+
+const BODY_PROVIDER_MAP = Object.fromEntries(BODY_PROVIDERS);
 
 function cleanup() {
   if (pageReloadTimeout) {
@@ -158,7 +162,12 @@ function addTabActivationListener() {
 // Simpan token (dipakai baik dari header capture maupun dari response-body capture)
 async function saveToken(providerKey, storageKey, value) {
   const { [storageKey]: existing } = await chrome.storage.local.get(storageKey);
-  if (existing === value) return;
+  const same =
+      typeof value === "object"
+          ? JSON.stringify(existing) === JSON.stringify(value)
+          : existing === value;
+
+  if (same) return;
 
   await chrome.storage.local.set({
     [storageKey]: value,
@@ -196,21 +205,25 @@ const HEADER_BASED_PROVIDERS = Object.entries(ExtensionConfig.PROVIDERS)
     .filter(([, provider]) => provider.captureMethod === "header");
 
 // 2. Kumpulkan URL patterns dari provider header (fallback [] jika undefined)
-const HEADER_BASED_URLS = HEADER_BASED_PROVIDERS.flatMap(
+const HEADER_BASED_URLS = HEADER_PROVIDERS.flatMap(
     ([, p]) => p.urlPatterns || []
 );
 
+
 // 3. Fungsi pencocokan – aman meskipun tidak ada provider header
 function matchProvider(url) {
-  for (const [key, provider] of HEADER_BASED_PROVIDERS) {
+  for (const [key, provider] of HEADER_PROVIDERS) {
     for (const pattern of (provider.urlPatterns || [])) {
       const regex = new RegExp("^" + pattern.replace(/\*/g, ".*") + "$");
-      if (regex.test(url)) return { key, provider };
+
+      if (regex.test(url)) {
+        return { key, provider };
+      }
     }
   }
-  return null; // tidak cocok
-}
 
+  return null;
+}
 // 4. Daftarkan listener HANYA jika ada URL pattern
 if (HEADER_BASED_URLS.length > 0) {
   chrome.webRequest.onBeforeSendHeaders.addListener(
@@ -309,12 +322,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         // endpoint oauth/token, bukan di request header, jadi dikirim dari
         // content-scripts/bridge.js lewat window.postMessage -> sendMessage)
       case "TOKEN_FROM_PAGE": {
-        const provider = ExtensionConfig.PROVIDERS[message.provider];
+        const provider = BODY_PROVIDER_MAP[message.provider];
+
         if (!provider) {
-          sendResponse({ success: false, error: "Unknown provider" });
+          sendResponse({
+            success: false,
+            error: "Unknown body provider",
+          });
           break;
         }
-        await saveToken(message.provider, provider.storageKey, message.token);
+
+        await saveToken(
+            message.provider,
+            provider.storageKey,
+            message.token
+        );
+
         sendResponse({ success: true });
         break;
       }
