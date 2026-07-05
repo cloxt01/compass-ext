@@ -32,6 +32,7 @@ const ExtensionConfig = {
   //     captureMethod: "body",
   //   },
   // },
+  COMPASS_HOST: "https://cloxt.tech",
   PROVIDERS: {
     jobstreet: {
       label: "JobStreet",

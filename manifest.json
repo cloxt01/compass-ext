@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Compass Token Grabber",
+  "name": "CompassLink",
   "version": "1.0.0",
-  "description": "Menangkap token JobStreet & Glints untuk sinkronisasi ke Compass.",
+  "description": "Menghubungkan akun provider ke Compass dengan mudah.",
   "permissions": ["storage", "webRequest", "clipboardWrite", "tabs"],
   "host_permissions": [
     "https://login.seek.com/*",
@@ -31,14 +31,14 @@
     "default_title": "Compass Token Grabber",
     "default_popup": "popup/popup.html",
     "default_icon": {
-      "32": "icons/key_icon_32.png",
-      "48": "icons/key_icon_48.png",
-      "128": "icons/key_icon_128.png"
+      "32": "icons/icon.png",
+      "48": "icons/icon.png",
+      "128": "icons/icon.png"
     }
   },
   "icons": {
-    "32": "icons/key_icon_32.png",
-    "48": "icons/key_icon_48.png",
-    "128": "icons/key_icon_128.png"
+    "32": "icons/icon.png",
+    "48": "icons/icon.png",
+    "128": "icons/icon.png"
   }
 }

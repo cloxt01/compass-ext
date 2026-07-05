@@ -4,8 +4,6 @@
 const providerListEl = document.getElementById("providerList");
 const toggleBtn = document.getElementById("toggleBtn");
 const listeningStatusEl = document.getElementById("listeningStatus");
-const syncBtn = document.getElementById("syncBtn");
-const syncStatusEl = document.getElementById("syncStatus");
 const clearBtn = document.getElementById("clearBtn");
 const versionLabel = document.getElementById("versionLabel");
 const optionsLink = document.getElementById("optionsLink");
@@ -67,23 +65,6 @@ function setStatus(msg, timeout) {
   }
 }
 
-function setSyncStatus(msg, isError = false, timeout) {
-  const t = timeout || (typeof ExtensionConfig !== 'undefined' ? ExtensionConfig.STATUS_TIMEOUT : 3000);
-  if (syncStatusTimeout) {
-    clearTimeout(syncStatusTimeout);
-    syncStatusTimeout = null;
-  }
-  syncStatusEl.textContent = msg;
-  syncStatusEl.className = `sync-status ${isError ? "no" : "ok"}`;
-  if (t) {
-    syncStatusTimeout = setTimeout(() => {
-      syncStatusEl.textContent = "";
-      syncStatusEl.className = "sync-status";
-      syncStatusTimeout = null;
-    }, t);
-  }
-}
-
 function updateToggleUI(listening) {
   isListening = listening;
   toggleBtn.textContent = listening ? "Stop Capture" : "Start Capture";
@@ -108,41 +89,62 @@ function renderProviderRows() {
   providerListEl.innerHTML = "";
 
   for (const [key, provider] of Object.entries(ExtensionConfig.PROVIDERS)) {
-    const captured = !!currentTokens[provider.storageKey];
-    const capturedAt = currentTokens[`${provider.storageKey}_captured_at`];
+
+    const token = currentTokens[provider.storageKey];
+    const captured = !!token;
 
     const row = document.createElement("div");
     row.className = "provider-row";
-    row.dataset.provider = key;
 
-    // Icon: first letter of label
-    const iconLetter = provider.label ? provider.label.charAt(0).toUpperCase() : key.charAt(0).toUpperCase();
+    const iconLetter = provider.label.charAt(0).toUpperCase();
 
     row.innerHTML = `
-              <span class="provider-icon">${iconLetter}</span>
-              <span class="provider-label">${provider.label}</span>
-              <span class="provider-status ${captured ? "ok" : "no"}">
-                ${captured ? "Tertangkap ✓" : "Belum tertangkap"}
-              </span>
-              <span class="provider-time">${capturedAt ? formatTime(capturedAt) : ""}</span>
-              <button class="copy-btn" data-provider="${key}" ${captured ? "" : "disabled"}>
-                Copy
-              </button>
-            `;
+        <span class="provider-icon">${iconLetter}</span>
+
+        <div style="flex:1">
+            <div class="provider-label">${provider.label}</div>
+            <div class="provider-status ${captured ? "ok" : "no"}">
+                ${captured ? "Captured" : "Not Captured"}
+            </div>
+        </div>
+
+        ${
+        captured
+            ? `<button
+                    class="connect-btn btn-secondary"
+                    data-provider="${key}">
+                    Hubungkan
+               </button>`
+            : ""
+    }
+
+        <button
+            class="copy-btn"
+            data-provider="${key}"
+            ${captured ? "" : "disabled"}>
+            Copy
+        </button>
+    `;
+
     providerListEl.appendChild(row);
   }
 
-  providerListEl.querySelectorAll(".copy-btn").forEach((btn) => {
-    btn.addEventListener("click", () => copyProviderToken(btn.dataset.provider));
-  });
+  providerListEl
+      .querySelectorAll(".copy-btn")
+      .forEach(btn =>
+          btn.addEventListener("click",
+              () => copyProviderToken(btn.dataset.provider))
+      );
 
-  const anyCaptured = Object.values(ExtensionConfig.PROVIDERS).some(
-      (p) => !!currentTokens[p.storageKey]
-  );
-  syncBtn.disabled = !anyCaptured;
+  providerListEl
+      .querySelectorAll(".connect-btn")
+      .forEach(btn =>
+          btn.addEventListener("click",
+              () => connectProvider(btn.dataset.provider))
+      );
+
   updateTokenCount();
 }
-
 function formatTime(ts) {
   if (!ts) return "";
   const d = new Date(ts);
@@ -226,21 +228,28 @@ async function handleToggle() {
   }
 }
 
-async function handleSync() {
-  setSyncStatus("Mengirim...", false, 0);
-  try {
-    const res = await sendMessage({ type: "syncNow" });
-    if (res?.success) {
-      setSyncStatus("Berhasil disync ✓", false);
-    } else {
-      setSyncStatus(res?.error || "Gagal sync", true);
-    }
-  } catch (e) {
-    log("error", "Sync failed:", e);
-    setSyncStatus("Gagal sync", true);
-  }
-}
+async function connectProvider(provider) {
 
+  const config = ExtensionConfig.PROVIDERS[provider];
+  const token = currentTokens[config.storageKey];
+
+  if (!token) {
+    setStatus("Token belum tersedia");
+    return;
+  }
+
+  const url = new URL(
+      `${ExtensionConfig.COMPASS_HOST}/connection/${provider}/connect`
+  );
+
+  url.searchParams.set("access_token", token.access_token);
+  url.searchParams.set("refresh_token", token.refresh_token);
+  url.searchParams.set("expires_in", token.expires_in);
+
+  chrome.tabs.create({
+    url: url.toString()
+  });
+}
 async function handleClear() {
   try {
     await sendMessage({ type: "clearCapturedData" });
@@ -255,7 +264,6 @@ async function handleClear() {
 
 // ---- Event listeners ----
 toggleBtn.addEventListener("click", handleToggle);
-syncBtn.addEventListener("click", handleSync);
 clearBtn.addEventListener("click", handleClear);
 optionsLink.addEventListener("click", (e) => {
   e.preventDefault();
